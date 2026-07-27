@@ -12,3 +12,5 @@ No promises here. Every screen in the preview was captured live from the running
 The alpha opens to real players soon.
 
 ## → [Open the sneak preview (PDF)](sneak-preview/tau-nomic-sneak-preview.pdf)
+
+The how & why, in full: **[the whitepaper](whitepaper/whitepaper.md)** — a continuous, open draft. Nothing load-bearing is withheld.

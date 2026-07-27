@@ -1,0 +1,14 @@
+# τ-nomic
+
+### You're about to see something that looks unreal — and it becomes real very soon.
+
+A game whose moves are changes to its own rules. You rewrite the constitution in plain
+words, in your own language — and a machine works out what you meant, and whether it holds.
+Refereed by **proof**, not by people; not by majority vote. You win by out-thinking, not
+out-voting. Seal a rule into the core and it becomes provably unbreakable: attack it all
+you like — it holds, and it can prove why.
+
+No promises here. Every screen in the preview was captured live from the running build.
+The alpha opens to real players soon.
+
+## → [Open the sneak preview (PDF)](sneak-preview/tau-nomic-sneak-preview.pdf)

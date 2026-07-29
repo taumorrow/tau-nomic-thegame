@@ -1,7 +1,5 @@
 # τ-nomic
 
-### You're about to see something that looks unreal — and it becomes real very soon.
-
 A game whose moves are changes to its own rules. You rewrite the constitution in plain
 words, in your own language — and a machine works out what you meant, and whether it holds.
 Refereed by **proof**, not by people; not by majority vote. You win by out-thinking, not

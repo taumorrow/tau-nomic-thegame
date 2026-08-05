@@ -12,3 +12,7 @@ The alpha opens to real players soon.
 ## → [Open the sneak preview (PDF)](sneak-preview/tau-nomic-sneak-preview.pdf)
 
 The how & why, in full: **[the whitepaper](whitepaper/whitepaper.md)** — a continuous, open draft. Nothing load-bearing is withheld.
+
+---
+
+License: free for research and the Tau-Net ecosystem; other commercial use restricted — see [LICENSE.md](LICENSE.md). (c) 2026 Taumorrow.

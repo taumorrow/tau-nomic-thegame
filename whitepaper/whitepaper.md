@@ -761,3 +761,13 @@ entailment** (`(C∧E)=C` iff adopting `E` under `C` changes nothing — the bas
 negative controls confirm premise-necessity and checker discrimination — notably the same
 preservation statement *without* its entailment premise is refuted, showing the premise is
 doing real work.
+
+---
+
+*(c) 2026 Taumorrow. This paper may be shared verbatim with attribution for
+noncommercial purposes (CC BY-NC-ND 4.0,
+https://creativecommons.org/licenses/by-nc-nd/4.0/). Quotation with citation is
+welcome. Commercial use requires written permission (taumorrow@gmail.com). The
+accompanying software is licensed separately - see LICENSE.md (free for
+research and the Tau-Net ecosystem; other commercial use restricted). Tau
+Language is (c) IDNI AG under its own license.)*

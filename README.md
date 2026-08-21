@@ -11,7 +11,9 @@ The alpha opens to real players soon.
 
 ## → [Open the sneak preview (PDF)](sneak-preview/tau-nomic-sneak-preview.pdf)
 
-The how & why, in full: **[the whitepaper](whitepaper/whitepaper.md)** — a continuous, open draft. Nothing load-bearing is withheld.
+The how & why, in full: **[the whitepaper](whitepaper/whitepaper.md)** ([PDF](whitepaper/whitepaper.pdf)) — a continuous, open draft. Nothing load-bearing is withheld.
+
+Citable version of record: [doi:10.5281/zenodo.22038825](https://doi.org/10.5281/zenodo.22038825)
 
 ---
 

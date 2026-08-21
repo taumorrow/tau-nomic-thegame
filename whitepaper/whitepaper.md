@@ -2,7 +2,9 @@
 
 **Two-level self-amendment on a decidable substrate**
 
-Taumorrow · Draft · July 2026
+Taumorrow · Draft · August 2026 (first public draft July 2026)
+
+doi:10.5281/zenodo.22038825
 
 ---
 
@@ -28,7 +30,7 @@ argue this is not incidental. We describe the institution built on the kernel (c
 ratification of natural-language proposals, commit–reveal fairness with order-independent
 resolution, roles as entailments, a well-formed randomness beacon, quantitative rights) and the
 proofs-as-gates discipline behind each claim (kernel claims reproducible today from a
-public suite; institution-layer artifacts accompany the deposit, §10). We state the trusted
+public suite; institution-layer artifacts remain private, §10). We state the trusted
 computing base and the limits plainly: this proves nothing about arbitrary programs; it is
 precisely the restriction to a decidable fragment that makes the invariant possible and
 bounds what "law" can express. Read most sharply, the design is a *separation*: the kernel
@@ -91,8 +93,8 @@ claim the instance, not the principle.
 **Why a game.** A game is the honest testbed for governance mechanics: stakes are real to
 players, adversarial behavior is invited rather than assumed away, failure is observable. A
 mechanism that survives motivated players trying to break it *inside the rules* has shown
-something no assertion can — which is why the live instance stands as an open invitation to
-break the core (§9).
+something no assertion can — which is why a public instance, if and when one is operated,
+is designed to stand as an open invitation to break the core (§9).
 
 ## 2. Substrate and the decidable fragment
 
@@ -255,10 +257,13 @@ time, so no player can tailor a proposal to others' revealed moves — but it do
 *withdrawal*: a player who dislikes the revealed landscape may decline to reveal, dropping
 their own proposal (a forfeited turn). This grants a limited last-look — the ability to
 withdraw, never to alter. Resolution proceeds on the revealed set (a round with no reveals
-is a no-op, not a stall); liveness under a committed-but-withheld reveal is a known gap — the
-current implementation waits for all committers, so a griefer who commits and never reveals
-stalls the round, and a reveal-timeout (turn forfeits on expiry) is required but not yet
-implemented.
+is a no-op, not a stall); liveness under a committed-but-withheld reveal is closed by the
+round deadline: where a table runs with one — round pacing is itself part of game setup — a
+commit whose reveal has not arrived at the deadline is withdrawn (the turn forfeits on
+expiry), and the withdrawal is a journaled event with its reason recorded, so a griefer who
+commits and never reveals loses exactly their own proposal, nothing else. A table that
+chooses to run without any deadline has chosen to wait; the clock itself never enters the
+replayed state — only its journaled consequences do.
 
 ### 5.2 One constitutional operation per round
 
@@ -271,8 +276,56 @@ effect, the two-step coup of §3 spans two *rounds* and is publicly visible afte
 ### 5.3 Computed ratification of natural language
 
 Players legislate in natural language; a *formalizer* (a language model acting as notary)
-produces the candidate specification. The trust problem — "does the formal text mean what I
-said?" — is addressed not by trusting the notary but by **consequence ratification**: before
+produces the candidate specification. The notary is built so that nothing about it needs to
+be trusted, and its architecture is worth stating — much of it was bought by observed
+failure rather than designed in the abstract.
+
+**The notary emits a structured intermediate, never engine syntax.** A hosted language model
+cannot be held to an arbitrary context-free grammar — only to a strict schema. A model that
+writes engine text can fail syntactically, and a grammar-repair loop is a guessing game. The
+notary therefore emits a validated *deontic AST* — a small vocabulary of norm shapes:
+prohibition, conditional obligation, exclusion, biconditional, reward, quantitative
+comparison over terms with bounded history — and the engine syntax is produced by our own serializer, which
+is **total**: every tree the validator admits serializes without exception. Validation is
+strict; an unknown field is *rejected*, never ignored. That rule was bought, not designed: an
+atom carrying an unrecognized history field once passed validation by being skipped, and the
+serializer silently wrote the present tense — turning "whoever did X last round" into
+"whoever does X now", with no error anywhere. Notably, running two notaries does not catch
+this class: both lose the same field, so their agreement *confirms* the loss. The
+four-eyes principle sits before the serializer; that damage happened after it. Strictness has
+to live where the damage happens.
+
+**Two notaries, and the engine as referee.** Every proposal is formalized twice,
+independently. Whether the two candidate specifications agree is not a judgment call:
+agreement is equivalence of the two specification *values*, decided by the kernel
+(syntactic identity is accepted only as the shortcut that is trivially sound — identical
+text, same value; non-identical text always goes to the engine). Consensus proceeds to
+consequence ratification; divergence returns to the proposer with both readings shown.
+Divergence is not a failure mode but the mechanism working: on adversarial phrasings — the
+folk readings of "and", silently repaired boundary values, ambiguous scope — a diverging
+pair surfaces exactly the ambiguity that a single confident translation would have
+laundered into law. Where phrasing is lexically conventional but genuinely variable
+(boundary words of the "over"/"up to" family), the notary never chooses silently: the chosen
+reading is named to the proposer alongside the consequences. Type guards refuse category
+mistakes before serialization — an event used as a number is a confusion, not a possible
+intent — and the system's own facts (scores, dice, the round) can never be asserted by a
+law, only read by one. What the fragment cannot carry is declined with a stated reason, not
+approximated.
+
+**A blind back-translation.** A separate model instance, which has never seen the original
+text, renders the candidate specification back into prose. It renders; it does not
+authorize. Its purpose is to hand the proposer an independent reading to check against
+their intention before the computed consequences — the only authority — are ratified.
+
+**Honest limits of the notary layer.** The notaries are drawn from one model family, and
+language-model errors are documented to correlate even across vendors and architectures
+(Kim et al. 2025); agreement between two of them is evidence of unambiguity, never of
+truth. Determinism is not fidelity — a shared misreading is reproduced consistently. This
+is exactly why the notary stands outside the verdict path (§7): what a player ratifies is
+never the translation, but the computed consequences of the ratified value.
+
+The residual trust problem — "does the formal text mean what I said?" — is then addressed
+not by trusting the notary but by **consequence ratification**: before
 adoption, the system computes and displays concrete consequences ("this would forbid X; Y
 would remain legal"), derived by entailment queries against the actual candidate value, and
 the proposer ratifies *those*. An adversarial miscoding suite (deliberately wrong
@@ -292,9 +345,12 @@ authored apart from the design suite, but not by a wholly external party with di
 spots — and it exhibits the boundary with one case per beyond-coverage category, not a
 statistical characterization. And it tests whether the *mechanism* surfaces a divergence, not
 whether a *human* notices it: a player who does not read, or misjudges, a correct consequence
-card is a gap no gate covers. Adopted reports are hash-bound:
-ratification signs the exact computed
-report, not a paraphrase.
+card is a gap no gate covers. Ratification itself is cryptographically load-bearing, not
+ceremonial: the hash of the consequence report the player saw is folded into their
+commitment, and at reveal the institution recomputes the report for the same candidate
+under the round-frozen context — a commitment formed without the report, or against a stale
+or foreign one, is rejected. A player cannot have ratified consequences they were never
+shown; what is signed is the exact computed report, not a paraphrase.
 
 ### 5.4 Roles as kernel entailments
 
@@ -316,11 +372,26 @@ journaled and replay-verifiable. This proves the generator *well-formed*, not th
 *fair* in the game-theoretic sense: the entropy is player-sourced via commit–reveal, so
 unpredictability holds only to the extent contributors are non-colluding and the injection
 honest — a low-participation or fully-colluding round has weak entropy. The beacon stretches
-and binds entropy; it does not manufacture it. Quantitative law ("no player may hold more than 100
+and binds entropy; it does not manufacture it. One design lesson is worth recording:
+bijectivity alone is not a spread argument. An early mixer was provably bijective and still
+fed the sampler from bits it barely stirred, yielding a deterministic cycle of "honest"
+identical rolls — *which bits a draw reads* belongs to the security argument, not to the
+implementation details. The mixer itself is, by design, mutable law: strengthening it is
+legislative, not architectural, material. Quantitative law ("no player may hold more than 100
 points") enters through **fact substitution**: world facts (scores, round number, dice) are
 injected as data into entailment queries, so quantitative rights are decided by the same
 machinery as qualitative ones; boundary probes (c−1 / c / c+1) are generated automatically
 to expose off-by-one and ≤-vs-< miscodings before adoption.
+
+One boundary belongs here rather than in the fine print. Qualitative and quantitative law do
+not share a cost class on our substrate: constitutions of propositional and temporal
+clauses scale into the hundreds, while the cost of quantitative clauses grows exponentially
+in how many stand in force at once — and quantitative content in the standing law taxes
+every subsequent check, not only its own. Quantitative rights are therefore a deliberately
+*sparse* instrument: fully supported, decided by the same machinery, priced honestly in the
+interface — and a constitution that leaned on them in bulk would not be playable today. We
+state this as a property of the current decision procedures, not of the design: the
+architecture is indifferent to where that edge sits, but a reader should know it exists.
 
 ### 5.6 What remains of "consensus"
 
@@ -334,6 +405,52 @@ explicit is a feature, and a discipline: the mechanism computes everything compu
 *names* what remains political — it does not manufacture a verdict for the residue, which
 would not resolve the choice but only relocate it into whatever produced the number
 (§8, "automated adjudication").
+
+### 5.7 The institution under its own law
+
+Two later additions extend the separation discipline to the institution itself. First,
+*operational* acts — exporting a game's journal, loading one back, even re-ordering how the
+standing law is presented — are bound concepts like any other: whether such an act is currently
+permitted is an entailment question against the standing law. A table can legislate over
+its own operation ("loading a saved game only from day three onward"), and the restriction
+is computed, not configured; the administrative layer sits under the same law it administers, as far as the
+fragment reaches. We record this because it is the seed of the design's most distinctive
+long-term property: a game whose operation is itself legislable material. Second, the
+interior of the algebra is surfaced rather than merely acknowledged. For any bound concept
+a player can ask how *free* it currently is — whether the standing law forces it true,
+forces it false, or leaves it open — as two kernel-decided questions against the full
+corpus: can it still be true, can it still be false. §8
+argues that the undetermined interior *is* the discretion, represented in the logic; this
+makes that discretion visible and queryable in play, clause by clause, instead of leaving
+it a philosophical remark.
+
+### 5.8 Instruments that fall out beyond play
+
+Because law is a value and entailment is decided, several instruments fall out of the
+kernel that have nothing to do with winning a game, and we record them because they were
+not designed — they were noticed. First, **equivalence of two bodies of law is a decidable
+question with a direction**: two formalizations of "the same" rule can be judged equal,
+strictly narrower, or strictly wider, and where they differ the judge names a separating
+witness — a concrete case one side permits and the other forbids — rather than a boolean.
+Where no two-valued probe separates them, the verdict says so honestly: over an atomless
+algebra a case distinction can be strictly narrower than its two-valued shadow, and in the
+real comparison we ran, *both* sides — a statute-derived formalization and its production
+implementation — turned out to assume two-valuedness silently. The instrument does not
+grant that assumption; it requires it to be declared, which turns a silent modeling choice
+into a stated one. Second, **a bug fix is a decidable claim**: "the
+code now matches the clause" is, inside the fragment, a computation — the old version
+inequivalent to the statute with a self-named witness, the new one equivalent, and the
+delta between old and new stated exactly. A test suite says the checked cases agree; this
+says all cases agree, within the lifted fragment, with the fragment's boundary stated.
+Third, the same form compares **two versions of the law itself** — a reform judged
+narrower or wider than what it replaced, with the witness naming whom it affects. Honest
+bounds, stated plainly: fragment coverage is a property of the *pair* (fragment, kind of
+law) — corpora that compute amounts lift poorly, ordering and constitutional text lifts
+well; the liftings behind these instruments were produced by a single formalizer, which demonstrates
+the instruments and proves nothing about inter-formalizer agreement; and we make **no
+reliability claim** here — whether independent formalizers, judged by this decidable
+equivalence, in fact agree is an empirical question that requires people, and it is
+deliberately out of scope for this paper.
 
 ## 6. Implementation and measurements
 
@@ -352,12 +469,24 @@ survive engine interface changes.
 
 ### 6.2 The shape of cost
 
-Absolute timings are machine-specific; the *shape* is the finding. Deciding an
-ever-growing conjunction of independent clauses **monolithically** — as one value — walks
-into the 2^k normal form of the decision procedure (`k` independent implications produce 2^k
-DNF terms). Deciding the *same* question **factored** over connected components of the
-variable-support graph stays flat. One machine, `sat` on a satisfiable k-clause
-constitution, internal decision time (ratios are the point, not the milliseconds):
+Absolute timings are machine-specific; the *shape* is the finding. On the **one-shot query
+path** — `sat` posed against the full conjunction as a single value, which is what the table
+below measures — deciding an ever-growing conjunction of independent clauses
+**monolithically** walks into the 2^k normal form of the decision procedure (`k` independent
+implications produce 2^k DNF terms). Deciding the *same* question **factored** over connected
+components of the variable-support graph stays flat. (Exploiting component structure this way
+is itself established solver technique — connected-component decomposition in SAT and #SAT,
+e.g. Biere & Sinz 2006; the finding here is where the institution's questions land on each
+side of it.)
+The 2^k statement is deliberately scoped to that one-shot path: on the **accumulating run**
+(the temporal recurrence that carries the ratchet), the same growing-conjunction pattern was
+measured and does *not* reproduce it — step cost grows sublinearly in the number of
+independent components at fixed total size. The run has its own, separately measured
+capacity; see the scope notes below. One machine, one mid-2026 research build, `sat` on a
+satisfiable k-clause constitution, internal decision time — the *shape* is the claim, not
+the milliseconds, and per scope note (1) below the numbers are dated the day the build
+changes; the deployment never lives in the monolithic column, which is measured here as the
+regime the architecture is built *against*:
 
 | k clauses | 2 | 6 | 10 | 12 | 16 | 20 | 28 |
 |---|---|---|---|---|---|---|---|
@@ -376,8 +505,28 @@ for what is genuinely path-dependent — the ratchet (floor and constitutional o
 which no one-shot query can serve — and *only* that lives on it; ordinary legislation is
 order-independent and factorable, so it is validated off the run. The architecture routes
 mass around the run not because the run is dispensable but because most of the work is not
-the part that needs it. (These scaling figures come from measurement scripts in the
-reproduction package, not from the pass/fail gates.)
+the part that needs it. (These scaling figures come from the project's measurement scripts,
+not from the pass/fail gates.)
+
+Three scope notes bound every capacity figure in this section, each from our own
+measurements. **(1) Capacity is build-relative.** The run's measured capacity — how many
+constitutional moments fit a given per-move time budget — is a property of a *recorded
+build*, never of the architecture: across engine builds during development it moved by
+large factors for one and the same encoding. This is the same build-drift that §6.3
+governs; it is why we report shapes and ratios measured within a single build, and treat
+any absolute capacity number as dated the day the build changes. **(2) Edge figures are
+encoding-relative.** The same semantic content written in a different surface form can
+shift costs substantially on the load/parse path, with no rule we could state; the
+*accumulating* run, by contrast, measured encoding-independent at the points we probed
+(factor ≈ 1.0). Any edge
+number is thus quoted for its encoding, and loading is handled operationally — a
+time-budgeted attempt with fallback to journal replay, the replay being the independently
+verifiable path anyway (§7). **(3) Topology matters, in opposite directions per path.**
+Real legal text sits between the synthetic extremes: the full-Grundgesetz corpus, in the
+encoding we measured, decomposes into 119 support components joined by three meta-norms, which makes it cheap on
+the factored query path and *dearer* than a chained form on the living run — the same
+structural property acts oppositely on the two paths, which is why the deployment story
+routes mass to the factored path in the first place.
 
 ### 6.3 Substrate as constitution
 
@@ -509,11 +658,11 @@ every *in-game* amendment. It does not mean the operator cannot change the build
 cannot be unplugged, the journal cannot be lost (hence hash chains, replicas, client
 witnesses), or the players cannot walk away. Constitutions bind play, not physics.
 
-**Every check here is ours.** With one exception — the public tutorial suite — every gate in
-this paper was authored and run by us, on one machine; even gate 0f, whose subject is
-server-independent verification, is run by the author. Nothing has been independently
+**No independent reproduction yet.** With one exception — the public tutorial suite — every
+gate in this paper was authored and run within the project, on one machine; that includes
+gate 0f, whose very subject is server-independent verification. Nothing has yet been
 reproduced by a third party. A paper whose virtue is "decided and checked, not judged and
-asserted" thus still asks the reader to trust the author's checks. This resolves only two
+asserted" thus still asks the reader to trust the project's own checks. This resolves only two
 ways, neither textual: public reproduction (the curated artifacts and a live instance) and a
 game played by people who are not us (§9). We name it as the sharpest limit of all, because
 it is.
@@ -554,8 +703,9 @@ constitution. Where entrenchment appears (immutable files) it is enforced by a *
 — still open to the double-amendment coup. *Executed vs decided; code vs value* is the §3
 boundary.
 
-**Academic Nomic and self-organising institutions.** Pitt et al. ("Reasoning and Reflection
-in the Game of Nomic", SASO 2013) study multi-agent Nomic — how mutable rule-sets yield
+**Academic Nomic and self-organising institutions.** Holland, Pitt, Sanderson and Busquets
+("Reasoning and Reflection in the Game of Nomic", IEEE SASO Workshops 2013) study multi-agent
+Nomic — how mutable rule-sets yield
 paradox and how agents reason about amendments — and a broader line formalizes institutional
 design and commons governance (Ostrom-principles formalizations; institutional-design
 frameworks). These analyze *rule dynamics and agent reasoning*, or *specify and reason
@@ -565,8 +715,18 @@ preservation as invariants of an executing game. Adjacent lineage, not the same 
 **Constitutional entrenchment as doctrine.** The literature on entrenched and eternity
 clauses (Albert; Roznai; Suteu) and deontic analyses of amendment consistency are the
 conceptual ancestry of our entrenchment work — a real eternity clause is one of our demos.
-That literature is doctrine, without computation; our contribution is its *mechanization*,
-entrenchment as a machine-checked reachability property.
+Behind it stands the older sovereignty line. Bodin's classical argument is that a sovereign
+cannot bind itself — whoever can repeal at will has promised nothing; Kelsen's *Grundnorm*
+and Hart's *rule of recognition* are the analytic answer: a legal order rests on an apex
+norm that is not itself enacted under the order — presupposed, for Kelsen; a social fact,
+for Hart — and that nothing above it validates. The two-level design is
+that apex made executable — the fixed kernel is a mechanized rule of recognition — and the
+trilemma (§3) is an argument for *why* the apex is forced rather than chosen: every
+single-level guard setting fails a different corner. Read against the old debate, each side
+keeps its level: Bodin is right on one level (self-binding is possible only at the price of
+freezing everything, the self-referential guard), the constitutionalists are right once two
+levels are admitted. That literature is doctrine, without computation; our contribution is
+its *mechanization*, entrenchment as a machine-checked reachability property.
 
 **Smart contracts and DAO governance.** "Code is law" systems execute rules mechanically but
 share the executed/Turing-complete corner: amendment legality against invariants is
@@ -649,19 +809,21 @@ private. Accordingly:
   ratchet, the preservation invariant, path dependence, the consensus decomposition — are
   reproducible from a public tutorial suite (Appendix A, Appendix B). The architecture is
   taught here in full; nothing load-bearing is withheld.
-- **The moat is operational, not conceptual.** What is not "given away" is the running
-  service — the live institution, its community, its accumulated operation. That is where a
+- **The moat is operational, not conceptual.** What is not "given away" is the operational
+  side — a running service, its community, its accumulated operation. That is where a
   project of this kind is defended, and it is defended by being run well and openly, not by
   hiding the idea.
-- **The live instance is the strongest evidence.** A public room stands as a standing
-  invitation: *try to amend the core away; every attempt is journaled, hash-chained, and
-  publicly dated.* An institution that survives motivated public attack, with its history
-  cryptographically timestamped, is a claim no sealed envelope can match.
-- **Anchoring.** The full construction (kernel spec, property suites, gate scripts,
-  measurement data) is timestamped by hash so its date of existence is verifiable
-  independently of any repository; the public artifacts carry the substance. This anchors
-  priority without turning secrecy into the strategy — because secrecy, here, is how one
-  becomes a footnote.
+- **A live instance would be the strongest evidence.** A public room, if and when one is
+  operated, stands as a standing invitation: *try to amend the core away; every attempt is
+  journaled, hash-chained, and publicly dated.* An institution that survives motivated
+  public attack, with its history cryptographically timestamped, is a claim no sealed
+  envelope can match. None is announced here; this paper anchors the claims, not a
+  schedule.
+- **Anchoring.** Priority rests on what is public and dated: this paper and the tutorial
+  suite. The full construction (kernel spec, property suites, gate scripts, measurement
+  data) remains private and is not separately anchored; the claims are stated precisely
+  enough to be checked against what is public. This anchors priority without turning
+  secrecy into the strategy — because secrecy, here, is how one becomes a footnote.
 
 ## 10. Reproducing this work
 
@@ -671,29 +833,31 @@ algebraic core, the ratchet mechanics (path dependence is visible directly in th
 tutorial), and the consensus decomposition. The G1–G4 preservation validities can be
 reproduced by any reader by running the Appendix B formulas against that same public engine.
 The *dedicated* institution gates (0d, 0e, 1–8 in Appendix A), the exact fixed kernel
-specification, and the live instance accompany the reproduction package and the launch —
-they are not public in this draft. This is deliberate sequencing, not concealment: the
-priority anchor and the curated reproduction go public together (§9), so the claim is
-attached to the artifacts rather than scattered ahead of them. The kernel spec is small and
-accompanies the deposit; its mechanics are the ratchet the tutorials already exercise.
-A complete example dynasty accompanies the package — founding legislation, actions scoring
+specification, and the live instance are not public in this draft, and they are not part
+of the deposit. This is deliberate sequencing, not concealment: the deposit anchors the
+claims in time (§9). If and when these artifacts are published — a later version of this
+deposit is the natural vehicle — they arrive attached to an already-anchored claim rather
+than scattered ahead of it. The kernel spec is small, and its mechanics are the
+ratchet the tutorials already exercise.
+A complete example dynasty is among these private artifacts — founding legislation, actions scoring
 points, a *failed coup* (verdict 8: the constitution rejecting a replace that would break the
 core), a legal recovery, and a closing *seal* (verdict 5), ending with a winner who would
 shape the next dynasty — rendered as a journal and a narrative chronicle, every constitutional
 verdict independently re-derived (§7). It is a genuine reactive playthrough with an emergent
 arc (a schemer punished by his own law, a coup broken on the floor, redemption by lawful
-play); honestly, all three roles were played by the author — a game with human strangers
-remains the open item behind a public instance (§9). A longer stress playthrough is also
-included — a 100-round, five-player dynasty (528 journal events, a real points race decided
-58–57, a defended coup and a seal among the drama, three provably-fair beacon rolls) whose
+play). It is, by design, a single-author demonstration: all three roles follow one script,
+which exercises the full mechanic end to end but says nothing about human multiplayer — a
+game with human strangers remains the open item behind a public instance (§9). A longer stress playthrough is also
+included — a five-player dynasty driven over a hundred action rounds (528 journal events, a
+real points race decided 58–57, a defended coup and a seal among the drama, three
+provably-fair beacon rolls) whose
 two constitutional verdicts are likewise independently re-derived — evidencing that the
 mechanism sustains a long game with an emergent winner, not only a short demonstration. Finally, a three-dynasty *saga* (592 events) chains games on
 one continuous constitution: each dynasty's winner seals a signature law into the floor, so
 the world's entrenched core visibly accumulates across ages, and an overall champion (winning
 two of three) shapes it — with the ratchet defending the sealed core against a coup in every
 single dynasty (three verdict-8 defenses), all eleven constitutional verdicts independently
-re-derived. Substrate reference and timestamps
-accompany the deposit.
+re-derived.
 
 ## Acknowledgements
 
@@ -707,7 +871,7 @@ architecture, institution design, proofs-as-gates methodology and the game are t
 Every row audited against the actual gate report on the pinned substrate (all passing);
 artifact names are as committed. Availability: **●** public today (tutorial suite);
 **◐** reader-reproducible against the public engine (formulas in Appendix B); **○** local,
-accompanies the deposit/launch (§10). Deposit DOIs/URLs pending.
+local, publication deferred (§10). This deposit: doi:10.5281/zenodo.22038825.
 
 | § | Claim | Check (executable) | Artifact | Avail. |
 |---|---|---|---|---|
@@ -761,6 +925,62 @@ entailment** (`(C∧E)=C` iff adopting `E` under `C` changes nothing — the bas
 negative controls confirm premise-necessity and checker discrimination — notably the same
 preservation statement *without* its entailment premise is refuted, showing the premise is
 doing real work.
+
+---
+
+## References
+
+Works cited in the text. Web resources (Agora, BlogNomic, engine repositories) are cited
+inline by name.
+
+- Albert, R. *Constitutional Amendments: Making, Breaking, and Changing Constitutions.*
+  Oxford University Press, 2019.
+- Asor, O. "Guarded Successor: A Novel Temporal Logic." arXiv:2407.06214.
+- Biere, A., and Sinz, C. "Decomposing SAT Problems into Connected Components." *Journal
+  on Satisfiability, Boolean Modeling and Computation* 2:191–198, 2006.
+- Binns, R. "Human Judgment in Algorithmic Loops: Individual Justice and Automated
+  Decision-Making." *Regulation & Governance* 16(1):197–211, 2022.
+- Bodin, J. *Les Six Livres de la République.* 1576.
+- Citron, D. K. "Technological Due Process." *Washington University Law Review*
+  85:1249–1313, 2008.
+- da Costa Pereira, C., et al. "Combining Fuzzy Logic and Formal Argumentation for Legal
+  Interpretation." *Proc. ICAIL 2017*, ACM. doi:10.1145/3086512.3086532.
+- Dupont, C. *Nomyx* — a Nomic game in Haskell. hackage.haskell.org/package/Nomyx, ~2013.
+- Francesconi, E., and Governatori, G. "Patterns for Legal Compliance Checking in a
+  Decidable Framework of Linked Open Data." *Artificial Intelligence and Law*
+  31:445–464, 2023. doi:10.1007/s10506-022-09317-8.
+- Goldsmith, S., and Yang, J. T. "AI and the Transformation of Accountability and
+  Discretion in Urban Governance." *Urban Governance*, 2026. arXiv:2502.13101.
+- Hart, H. L. A. *The Concept of Law.* Clarendon Press, 1961.
+- Heydari, A., and Leowald, T. "Closing the Loop: Formally Verified Law as a Reward Signal
+  for Self-Improving Legal AI." arXiv:2606.23913, June 2026.
+- Holland, S., Pitt, J., Sanderson, D., and Busquets, D. "Reasoning and Reflection in the
+  Game of Nomic: Self-Organising Self-Aware Agents with Mutable Rule-Sets." *IEEE SASO
+  Workshops*, 2013.
+- Kaufman, J. "Automated Nomic." jefftk.com/p/automated-nomic.
+- Kelsen, H. *Reine Rechtslehre.* 1934; 2nd ed. 1960 (English: *Pure Theory of Law*).
+- Kim, E. M., Garg, A., Peng, K., and Garg, N. "Correlated Errors in Large Language
+  Models." *Proc. ICML 2025*, PMLR 267:30038–30066.
+- Legrand, J. "Some Guidelines for Fuzzy Sets Application in Legal Reasoning." *Artificial
+  Intelligence and Law* 7:235–257, 1999.
+- Leiter, B. "Legal Indeterminacy." *Legal Theory* 1(4):481–492, 1995.
+- Nayebi, A. "Core Safety Values for Provably Corrigible Agents." arXiv:2507.20964, 2025.
+- Oswald, M. "Algorithm-Assisted Decision-Making in the Public Sector: Framing the Issues
+  Using Administrative Law Rules Governing Discretionary Power." *Phil. Trans. R. Soc. A*
+  376(2128), 2018.
+- Roznai, Y. *Unconstitutional Constitutional Amendments: The Limits of Amendment Powers.*
+  Oxford University Press, 2017.
+- Sartor, G. "Interpretation, Argumentation, and the Determinacy of Law." *Ratio Juris*
+  36(3):214–241, 2023.
+- Soames, S. "Vagueness and the Law." In A. Marmor (ed.), *The Routledge Companion to
+  Philosophy of Law*, Routledge, 2012, pp. 95–108.
+- Suber, P. *The Paradox of Self-Amendment: A Study of Law, Logic, Omnipotence, and
+  Change.* Peter Lang, 1990. (Nomic first appeared in D. Hofstadter's "Metamagical
+  Themas" column, *Scientific American*, June 1982.)
+- Suteu, S. *Eternity Clauses in Democratic Constitutionalism.* Oxford University Press,
+  2021.
+- Tarski, A. "Arithmetical Classes and Types of Boolean Algebras." *Bull. Amer. Math.
+  Soc.* 55:64, 1949 (abstract).
 
 ---
 
